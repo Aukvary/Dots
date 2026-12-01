@@ -12,6 +12,7 @@ PopupWindow {
     default property alias content: container.data
     property int popupPadding: 12
     property bool forceOpen: false
+    property int closeDelayMs: 150
 
     readonly property bool open: triggerHovered || popupHover.hovered || forceOpen || closeDelay.running
 
@@ -44,7 +45,7 @@ PopupWindow {
 
     Timer {
         id: closeDelay
-        interval: 150
+        interval: root.closeDelayMs
         repeat: false
     }
 

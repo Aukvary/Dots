@@ -8,6 +8,7 @@ PanelWindow {
     id: root
 
     WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.keyboardFocus: powerMenu.needsKeyboardFocus ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Auto
 
     anchors {
@@ -48,15 +49,15 @@ PanelWindow {
 
                 Behavior on width {
                     NumberAnimation {
-                        duration: 200
-                        easing.type: Easing.InOutQuad
+                        duration: 90
+                        easing.type: Easing.OutCubic
                     }
                 }
 
                 Behavior on opacity {
                     NumberAnimation {
-                        duration: 150
-                        easing.type: Easing.InOutQuad
+                        duration: 70
+                        easing.type: Easing.OutCubic
                     }
                 }
 

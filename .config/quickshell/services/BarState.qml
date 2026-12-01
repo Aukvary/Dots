@@ -77,6 +77,13 @@ Singleton {
         ? (batteryDevice.state === UPowerDeviceState.Charging || batteryDevice.state === UPowerDeviceState.FullyCharged)
         : false
     readonly property bool batteryCritical: hasBattery && !batteryCharging && batteryPct <= 15
+    readonly property var _batteryDefaultIcons: ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"]
+    readonly property var _batteryChargingIcons: ["󰢟", "󰢜", "󰂆", "󰂇", "󰂈", "󰢝", "󰂉", "󰢞", "󰂊", "󰂋", "󰂅"]
+    readonly property string batteryIcon: {
+        const arr = batteryCharging ? _batteryChargingIcons : _batteryDefaultIcons;
+        const idx = Math.max(0, Math.min(10, Math.round(batteryPct / 10)));
+        return arr[idx];
+    }
 
     // --- Keyboard Language (Hyprland) ---
     property string mainKeyboardName: ""
@@ -169,10 +176,15 @@ Singleton {
     }
 
     readonly property string networkEssid: activeWifiNetwork ? activeWifiNetwork.name : ""
+
+    function signalToPct(rawSignal) {
+        const raw = Number(rawSignal || 0);
+        return raw <= 1.0 ? Math.round(raw * 100) : Math.round(raw);
+    }
+
     readonly property int networkSignalPct: {
         if (!activeWifiNetwork) return 0;
-        const raw = activeWifiNetwork.signalStrength;
-        return raw <= 1.0 ? Math.round(raw * 100) : Math.round(raw);
+        return signalToPct(activeWifiNetwork.signalStrength);
     }
 
     readonly property string networkDisplayName: {
@@ -180,6 +192,164 @@ Singleton {
         if (networkIsWifi) return networkEssid || "Wi-Fi";
         if (targetNetworkDevice) return targetNetworkDevice.name;
         return "Disconnected";
+    }
+
+    // --- Wi-Fi management (Quickshell.Networking) ---
+    readonly property var wifiDevice: {
+        if (targetNetworkDevice && targetNetworkDevice.type === DeviceType.Wifi) return targetNetworkDevice;
+        const devs = Networking.devices ? Networking.devices.values : [];
+        for (let i = 0; i < devs.length; i++) {
+            if (devs[i].type === DeviceType.Wifi) return devs[i];
+        }
+        return null;
+    }
+
+    readonly property bool wifiAvailable: wifiDevice !== null
+    readonly property bool wifiEnabled: Networking.wifiEnabled
+    readonly property bool wifiScanning: wifiDevice ? wifiDevice.scannerEnabled : false
+    property string wifiError: ""
+    property var _pendingWifiNetwork: null
+    property string wifiEapSsid: ""
+    property string _eapErrText: ""
+    property int _eapExitCode: 0
+    readonly property bool wifiEapConnecting: _eapConnectProc.running
+
+    readonly property var wifiNetworks: {
+        if (!wifiDevice || !wifiDevice.networks) return [];
+        const raw = wifiDevice.networks.values;
+        const byName = {};
+        for (let i = 0; i < raw.length; i++) {
+            const net = raw[i];
+            if (!net || !net.name) continue;
+            const prev = byName[net.name];
+            if (!prev) {
+                byName[net.name] = net;
+            } else if (net.connected && !prev.connected) {
+                byName[net.name] = net;
+            } else if (!prev.connected && net.known && !prev.known) {
+                byName[net.name] = net;
+            } else if (!prev.connected && prev.known === net.known && signalToPct(net.signalStrength) > signalToPct(prev.signalStrength)) {
+                byName[net.name] = net;
+            }
+        }
+        const list = Object.keys(byName).map(k => byName[k]);
+        list.sort((a, b) => {
+            if (a.connected !== b.connected) return a.connected ? -1 : 1;
+            if (a.known !== b.known) return a.known ? -1 : 1;
+            return signalToPct(b.signalStrength) - signalToPct(a.signalStrength);
+        });
+        return list;
+    }
+
+    readonly property Connections _wifiPendingConn: Connections {
+        target: root._pendingWifiNetwork
+        function onConnectionFailed(reason) {
+            if (reason === ConnectionFailReason.NoSecrets || reason === ConnectionFailReason.WifiAuthTimeout) {
+                root.wifiError = "Wrong password or auth timeout";
+            } else {
+                root.wifiError = "Connection failed (" + ConnectionFailReason.toString(reason) + ")";
+            }
+        }
+        function onConnectedChanged() {
+            if (root._pendingWifiNetwork && root._pendingWifiNetwork.connected) {
+                root.wifiError = "";
+            }
+        }
+    }
+
+    function toggleWifi() {
+        Networking.wifiEnabled = !Networking.wifiEnabled;
+        if (!Networking.wifiEnabled) wifiError = "";
+    }
+
+    function setWifiScanning(enabled) {
+        if (wifiDevice) wifiDevice.scannerEnabled = enabled;
+    }
+
+    function isWifiSecured(net) {
+        if (!net) return false;
+        return net.security !== WifiSecurityType.Open && net.security !== WifiSecurityType.Owe;
+    }
+
+    function isWifiEnterprise(net) {
+        if (!net) return false;
+        return net.security === WifiSecurityType.Wpa2Eap
+            || net.security === WifiSecurityType.WpaEap
+            || net.security === WifiSecurityType.Wpa3SuiteB192
+            || net.security === WifiSecurityType.DynamicWep;
+    }
+
+    function isWifiConnecting(net) {
+        if (!net) return false;
+        return net.state === ConnectionState.Connecting
+            || net.stateChanging
+            || (wifiEapConnecting && wifiEapSsid === net.name);
+    }
+
+    readonly property Process _eapConnectProc: Process {
+        stderr: StdioCollector {
+            onStreamFinished: {
+                const msg = (text || "").trim();
+                root._eapErrText = msg;
+                if (root._eapExitCode !== 0 && msg.length > 0) {
+                    root.wifiError = msg;
+                }
+            }
+        }
+        onExited: exitCode => {
+            root._eapExitCode = exitCode;
+            if (exitCode !== 0) {
+                root.wifiError = root._eapErrText || "Enterprise auth failed";
+            } else {
+                root.wifiError = "";
+            }
+            root.wifiEapSsid = "";
+        }
+    }
+
+    function connectWifi(net, psk) {
+        if (!net) return;
+        wifiError = "";
+        _pendingWifiNetwork = net;
+        if (psk !== undefined && psk !== null && psk.length > 0) {
+            net.connectWithPsk(psk);
+        } else {
+            net.connect();
+        }
+    }
+
+    function connectWifiEnterprise(net, identity, password, eap, phase2) {
+        if (!net || !wifiDevice || !identity || !password) return;
+        if (_eapConnectProc.running) return;
+        wifiError = "";
+        _eapErrText = "";
+        _eapExitCode = 0;
+        _pendingWifiNetwork = net;
+        wifiEapSsid = net.name;
+        _eapConnectProc.command = [
+            "sh", "-c",
+            'iface="$1"; ssid="$2"; ident="$3"; pass="$4"; eap="$5"; phase2="$6"; '
+            + 'nmcli connection delete id "$ssid" >/dev/null 2>&1 || true; '
+            + 'nmcli connection add type wifi ifname "$iface" con-name "$ssid" ssid "$ssid" '
+            + 'wifi-sec.key-mgmt wpa-eap 802-1x.eap "$eap" 802-1x.phase2-auth "$phase2" '
+            + '802-1x.identity "$ident" 802-1x.password "$pass" >/dev/null && '
+            + 'nmcli connection up id "$ssid" >/dev/null || '
+            + '{ err=$?; nmcli connection delete id "$ssid" >/dev/null 2>&1 || true; exit $err; }',
+            "sh", wifiDevice.name, net.name, identity, password, eap || "peap", phase2 || "mschapv2"
+        ];
+        _eapConnectProc.running = true;
+    }
+
+    function disconnectWifi(net) {
+        if (!net) return;
+        wifiError = "";
+        net.disconnect();
+    }
+
+    function forgetWifi(net) {
+        if (!net) return;
+        wifiError = "";
+        net.forget();
     }
 
     // --- Bluetooth ---
