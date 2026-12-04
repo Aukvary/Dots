@@ -1,5 +1,5 @@
 local mainMod = "SUPER"
-local files = "nautilus"
+local files = "luciole"
 local term = "footclient"
 local launcher = "fuzzel"
 

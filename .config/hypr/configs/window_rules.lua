@@ -36,6 +36,15 @@ if host == "aukvary-laptop" then
 		workspace = "2",
 		focus_on_activate = false,
 	})
+
+	hl.window_rule({
+		name = "brave position",
+		match = {
+			class = "brave-browser$",
+		},
+		workspace = "3",
+		focus_on_activate = false,
+	})
 else
 	hl.window_rule({
 		name = "tg start up",
