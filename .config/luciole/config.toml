@@ -1,0 +1,5 @@
+schema_version = 1
+
+[browser]
+# Зафиксировать тёмную тему (вся система на Catppuccin Mocha).
+color_scheme = "dark"
