@@ -2,6 +2,7 @@ schema_version = 1
 
 [browser]
 accessed_column_width = 156
+chooser_view_mode = "grid"
 created_column_width = 156
 group_column_width = 128
 items_column_width = 96
@@ -10,5 +11,6 @@ modified_column_width = 156
 name_column_width = 210
 owner_column_width = 128
 permissions_column_width = 112
+preview_width = 800
 size_column_width = 118
 type_column_width = 152
