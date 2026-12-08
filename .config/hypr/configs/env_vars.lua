@@ -4,7 +4,7 @@ hl.env("MOZ_ENABLE_WAYLAND", "1")
 hl.env("MOZ_USE_XINPUT2", "1")
 hl.env("GDK_BACKEND", "wayland,x11,*")
 hl.env("QT_QPA_PLATFORM", "wayland")
-hl.env("QT_QPA_PLATFORMTHEME", "xdgdesktopportal")
+hl.env("QT_QPA_PLATFORMTHEME", "qt5ct:qt6ct")
 hl.env("GTK_USE_PORTAL", "1")
 
 local f = io.open("/etc/hostname")
