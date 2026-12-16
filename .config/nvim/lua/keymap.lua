@@ -10,6 +10,8 @@ km_set("n", "<leader>db", "<Cmd>DBUIToggle<CR>")
 km_set("n", "<leader>df", "<Cmd>DBUIFindBuffer<CR>")
 km_set("n", "<leader>da", "<Cmd>DBUIAddConnection<CR>")
 
+km_set("n", "<leader>ca", vim.lsp.buf.code_action, { desc = "LSP Code Action" })
+
 km_set("n", "<leader>ds", function()
 	if vim.b.dbui_db_key_name == nil then
 		vim.notify("Работает только в query-буфере db_ui", vim.log.levels.WARN)
@@ -20,16 +22,22 @@ km_set("n", "<leader>ds", function()
 		vim.notify("g:db_ui_save_location не задан", vim.log.levels.ERROR)
 		return
 	end
-	-- ключ связи: <имя>_<source>; имя — всё до последней "_<source>"
 	local conn = vim.b.dbui_db_key_name:match("^(.*)_[%w]+$") or ""
 	local dir = vim.fn.fnamemodify(save_loc, ":p") .. "/" .. conn
 	local name = vim.fn.input("Save as: ")
-	if name == "" then return end
-	if not name:find("%.sql$", 1, true) then name = name .. ".sql" end
+	if name == "" then
+		return
+	end
+	if not name:find("%.sql$", 1, true) then
+		name = name .. ".sql"
+	end
 	vim.fn.mkdir(dir, "p")
 	local full = dir .. "/" .. name
 	vim.cmd("silent! w " .. vim.fn.fnameescape(full))
-	vim.notify("Запрос сохранён: " .. full .. " (обновите DBUI: R в drawer)", vim.log.levels.INFO)
+	vim.notify(
+		"Запрос сохранён: " .. full .. " (обновите DBUI: R в drawer)",
+		vim.log.levels.INFO
+	)
 end, { desc = "Сохранить запрос (dadbod)" })
 
 km_set("n", "<leader>rq", "<Cmd>%DB<CR>")
