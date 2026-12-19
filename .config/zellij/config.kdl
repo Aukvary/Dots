@@ -160,7 +160,6 @@ keybinds clear-defaults=true {
         bind "Alt o" { MoveTab "right"; }
         bind "Alt p" { TogglePaneInGroup; }
         bind "Alt Shift p" { ToggleGroupMarking; }
-        bind "Ctrl q" { Quit; }
     }
     shared_except "locked" "move" {
         bind "Ctrl h" { SwitchToMode "move"; }
@@ -296,7 +295,7 @@ simplified_ui false
 // Choose the theme that is specified in the themes section.
 // Default: default
 // 
-theme "catppuccin-macchiato"
+theme "neon-noir"
  
 // Theme to use when the host terminal reports a dark color palette.
 // Requires `theme_light` to also be set; otherwise `theme` is used.
@@ -351,7 +350,7 @@ default_shell "fish"
 //   - true (default, enabled)
 //   - false
 // 
-pane_frames false
+pane_frames true
 // When attaching to an existing session with other users,
 // should the session be mirrored (true)
 // or should each user have their own cursor (false)
@@ -426,21 +425,21 @@ on_force_close "quit"
 //   - true (default)
 //   - false
 // 
-// auto_layout false
+auto_layout true
  
 // Whether sessions should be serialized to the cache folder (including their tabs/panes, cwds and running commands) so that they can later be resurrected
 // Options:
 //   - true (default)
 //   - false
 // 
-// session_serialization false
+session_serialization true
  
 // Whether pane viewports are serialized along with the session, default is false
 // Options:
 //   - true
 //   - false (default)
 // 
-// serialize_pane_viewport false
+serialize_pane_viewport true
  
 // Scrollback lines to serialize along with the pane viewport when serializing sessions, 0
 // defaults to the scrollback size. If this number is higher than the scrollback size, it will
@@ -576,3 +575,20 @@ focus_follows_mouse false
 // typically work best. Set to 0 to use the number of (physical) CPU cores.
 // Note: This only applies to web clients at the moment.
 // client_async_worker_tasks 4
+
+// Neon Noir: deep ink backgrounds with electric cyan and hot magenta accents.
+themes {
+    neon-noir {
+        fg "#d8e1ff"
+        bg "#10111b"
+        black "#171827"
+        red "#ff5c8a"
+        green "#65f2b5"
+        yellow "#ffd166"
+        blue "#72a7ff"
+        magenta "#ff6df0"
+        cyan "#52e5ff"
+        white "#e8edff"
+        orange "#ff9e64"
+    }
+}

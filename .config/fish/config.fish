@@ -5,6 +5,11 @@ if status is-interactive
     alias gc='git commit -m'
     alias gp='git push'
     alias gst='git status'
+    alias gd='git diff'
+    alias gds='git diff --staged'
+    alias gl='git log --oneline --graph --decorate -20'
+
+    alias zel='zellij attach --create'
 
     alias n='nvim'
     alias sn='sudo -E nvim'
